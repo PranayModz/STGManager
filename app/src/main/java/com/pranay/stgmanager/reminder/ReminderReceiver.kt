@@ -1,0 +1,232 @@
+package com.pranay.stgmanager.reminder
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import com.pranay.stgmanager.data.local.STGDatabase
+import android.content.Intent
+import android.util.Log
+import com.pranay.stgmanager.data.repository.TaskRepository
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
+import java.time.LocalDateTime
+
+class ReminderReceiver : BroadcastReceiver() {
+
+    override fun onReceive(
+        context: Context,
+        intent: Intent
+    ) {
+
+        val id = intent.getLongExtra("task_id", -1L)
+
+        if (id < 0L) return
+
+        if (
+            intent.action ==
+            "com.pranay.stgmanager.DISMISS_ALARM"
+        ) {
+
+            ReminderNotifications.dismiss(context, id)
+
+            val stopIntent = Intent(
+                context,
+                AlarmPlaybackService::class.java
+            ).apply {
+
+                action = "STG_STOP_PLAYBACK"
+                putExtra("task_id", id)
+            }
+
+            runCatching {
+                context.startService(stopIntent)
+            }
+            return
+        }
+
+        val pending = goAsync()
+        val appContext = context.applicationContext
+
+        CoroutineScope(Dispatchers.IO).launch {
+
+            try {
+
+                // STG_SLEEP_RECEIVER_V1
+
+                if (SleepAlarmScheduler.isSleepAlarm(id)) {
+
+                    val sleepSettings =
+                        com.pranay.stgmanager.data.repository.SchedulePreferences(
+                            appContext
+                        ).settings.first()
+
+                    if (sleepSettings.enabled) {
+
+                        val sleepTask =
+                            SleepAlarmScheduler.createTask(
+                                id,
+                                sleepSettings
+                            )
+
+                        val occurrence = LocalDateTime.parse(
+                            intent.getStringExtra("occurrence")
+                        )
+
+                        if (
+                            java.time.LocalTime.parse(
+                                sleepTask.startTime
+                            ) == occurrence.toLocalTime()
+                        ) {
+
+                            val shown =
+                                ReminderNotifications.show(
+                                    appContext,
+                                    sleepTask,
+                                    occurrence.toString()
+                                )
+
+                            val sound =
+                                AlarmSoundPreferences(appContext).load()
+
+                            if (
+                                shown &&
+                                (sound.mode != "silent" ||
+                                sound.vibration)
+                            ) {
+
+                                val playback = Intent(
+                                    appContext,
+                                    AlarmPlaybackService::class.java
+                                ).apply {
+
+                                    putExtra(
+                                        "task_id",
+                                        sleepTask.id
+                                    )
+
+                                    putExtra(
+                                        "title",
+                                        sleepTask.title
+                                    )
+                                }
+
+                                runCatching {
+
+                                    androidx.core.content.ContextCompat
+                                        .startForegroundService(
+                                            appContext,
+                                            playback
+                                        )
+                                }.onFailure {
+
+                                    Log.e(
+                                        "STGReminder",
+                                        "Sleep alarm playback failed",
+                                        it
+                                    )
+                                }
+                            }
+                        }
+
+                        ReminderScheduler.schedule(
+                            appContext,
+                            sleepTask
+                        )
+                    }
+
+                    return@launch
+                }
+
+val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
+
+                val task = repository.tasks
+                    .first()
+                    .find { it.id == id }
+
+                if (task != null &&
+                    !task.archived &&
+                    task.reminderEnabled
+                ) {
+
+                    val occurrence = LocalDateTime.parse(
+                        intent.getStringExtra("occurrence")
+                    )
+
+                    val valid =
+                        task.isScheduledOn(
+                            occurrence.toLocalDate()
+                        ) &&
+                        java.time.LocalTime.parse(
+                            task.startTime
+                        ) == occurrence.toLocalTime()
+
+                    val completed = repository.completions
+                        .first()
+                        .any {
+                            it.taskId == id &&
+                            it.date ==
+                                occurrence.toLocalDate().toString()
+                        }
+
+                    if (valid && !completed) {
+
+                        // STG_CUSTOM_PLAYBACK_V1
+
+                        val sound =
+                            AlarmSoundPreferences(appContext).load()
+
+                        val shown = ReminderNotifications.show(
+                            appContext,
+                            task,
+                            occurrence.toString()
+                        )
+
+                        if (
+                            shown &&
+                            (sound.mode != "silent" || sound.vibration)
+                        ) {
+
+                            val playback = Intent(
+                                appContext,
+                                AlarmPlaybackService::class.java
+                            ).apply {
+
+                                putExtra("task_id", task.id)
+                                putExtra("title", task.title)
+                            }
+
+                            try {
+
+                                androidx.core.content.ContextCompat
+                                    .startForegroundService(
+                                        appContext,
+                                        playback
+                                    )
+
+                            } catch (e: Exception) {
+
+                                Log.e(
+                                    "STGReminder",
+                                    "Alarm playback unavailable",
+                                    e
+                                )
+                            }
+                        }
+                    }
+
+                    ReminderScheduler.schedule(
+                        appContext,
+                        task
+                    )
+                }
+
+            } catch (e: Exception) {
+
+                Log.e("STGReminder", "Reminder failed", e)
+
+            } finally {
+
+                pending.finish()
+            }
+        }
+    }
+}

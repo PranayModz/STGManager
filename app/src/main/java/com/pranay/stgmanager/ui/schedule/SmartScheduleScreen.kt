@@ -1,0 +1,425 @@
+﻿package com.pranay.stgmanager.ui.schedule
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.pranay.stgmanager.viewmodel.TaskViewModel
+import com.pranay.stgmanager.scheduler.SmartScheduler
+import com.pranay.stgmanager.data.repository.SchedulePreferences
+import com.pranay.stgmanager.ui.components.CalendarField
+import com.pranay.stgmanager.utils.TimeUtils
+import java.time.LocalDate
+
+@Composable
+fun SmartScheduleScreen(
+    onManageTasks: () -> Unit,
+    vm: TaskViewModel = viewModel()
+) {
+
+    val tasks by vm.tasks.collectAsStateWithLifecycle()
+
+    val completions by vm.completions
+        .collectAsStateWithLifecycle()
+
+    val context = LocalContext.current
+
+    val prefs = remember(context) {
+        SchedulePreferences(context)
+    }
+
+    val settings by prefs.settings.collectAsState(
+        initial = null
+    )
+
+    var dateText by rememberSaveable {
+        mutableStateOf(LocalDate.now().toString())
+    }
+
+    val date = LocalDate.parse(dateText)
+
+    val scheduledTasks = tasks.filter {
+        it.isScheduledOn(date)
+    }.sortedBy { it.startTime }
+
+    val completedIds = completions.filter {
+        it.date == dateText
+    }.map { it.taskId }.toSet()
+
+    val completedCount = scheduledTasks.count {
+        it.id in completedIds
+    }
+
+    val conflictMap = remember(
+        tasks, date, settings
+    ) {
+
+        val currentSettings = settings
+
+        if (currentSettings == null) {
+            emptyMap<Long, List<String>>()
+        } else {
+
+            scheduledTasks.associate { task ->
+
+                task.id to SmartScheduler.conflicts(
+                    date = date,
+                    startTime = task.startTime,
+                    duration = task.durationMinutes,
+                    tasks = tasks,
+                    sleep = currentSettings,
+                    excludeId = task.id
+                )
+            }
+        }
+    }
+
+    val conflictCount = conflictMap.values.count {
+        it.isNotEmpty()
+    }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+
+        item {
+
+            Text(
+                "Smart Schedule",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(6.dp))
+
+            Text(
+                "Take control of your time.",
+                color = Color(0xFF9CA3AF)
+            )
+        }
+
+        item {
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                IconButton(
+                    onClick = {
+                        dateText = date.minusDays(1).toString()
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.KeyboardArrowLeft,
+                        "Previous day"
+                    )
+                }
+
+                Box(Modifier.weight(1f)) {
+
+                    CalendarField(
+                        "Schedule date",
+                        dateText
+                    ) {
+                        dateText = it
+                    }
+                }
+
+                IconButton(
+                    onClick = {
+                        dateText = date.plusDays(1).toString()
+                    }
+                ) {
+                    Icon(
+                        Icons.Default.KeyboardArrowRight,
+                        "Next day"
+                    )
+                }
+            }
+
+            TextButton(
+                onClick = {
+                    dateText = LocalDate.now().toString()
+                }
+            ) {
+                Text("Go to Today")
+            }
+        }
+
+        item {
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFF1D2037)
+                )
+            ) {
+
+                Column(
+                    Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+
+                    Text(
+                        "Daily Overview",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp
+                    )
+
+                    Text(
+                        "${scheduledTasks.size} planned | " +
+                        "$completedCount completed"
+                    )
+
+                    Text(
+                        "Planned time: " +
+                        TimeUtils.formatDuration(
+                            scheduledTasks.sumOf {
+                                it.durationMinutes
+                            }
+                        )
+                    )
+
+                    LinearProgressIndicator(
+                        progress = {
+                            completedCount.toFloat() /
+                                scheduledTasks.size.coerceAtLeast(1)
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        when {
+                            settings == null ->
+                                "Checking schedule..."
+                            conflictCount == 0 ->
+                                "No schedule conflicts found"
+                            else ->
+                                "$conflictCount tasks have conflicts"
+                        },
+                        color = if (conflictCount == 0)
+                            Color(0xFF34D399)
+                        else Color(0xFFFBBF24)
+                    )
+                }
+            }
+        }
+
+        item {
+
+            settings?.let { sleep ->
+
+                if (sleep.enabled) {
+
+                    Card(
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+
+                        Row(
+                            Modifier.padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            Icon(
+                                Icons.Default.Bedtime,
+                                null,
+                                tint = Color(0xFFA78BFA)
+                            )
+
+                            Spacer(Modifier.width(12.dp))
+
+                            Column {
+
+                                Text(
+                                    "Protected Sleep Window",
+                                    fontWeight = FontWeight.Bold
+                                )
+
+                                Text(
+                                    TimeUtils.formatTime(
+                                        sleep.sleepTime
+                                    ) + " - " +
+                                    TimeUtils.formatTime(
+                                        sleep.wakeTime
+                                    ),
+                                    fontSize = 13.sp
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+
+                Text(
+                    "Your Timeline",
+                    modifier = Modifier.weight(1f),
+                    fontSize = 21.sp,
+                    fontWeight = FontWeight.Bold
+                )
+
+                TextButton(onClick = onManageTasks) {
+                    Text("Manage")
+                }
+            }
+        }
+
+        if (scheduledTasks.isEmpty()) {
+
+            item {
+
+                Card(Modifier.fillMaxWidth()) {
+
+                    Column(
+                        Modifier.fillMaxWidth().padding(24.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+
+                        Icon(
+                            Icons.Default.EventAvailable,
+                            null,
+                            tint = Color(0xFFA78BFA),
+                            modifier = Modifier.size(42.dp)
+                        )
+
+                        Text("No tasks scheduled for this date")
+
+                        Button(onClick = onManageTasks) {
+                            Text("Manage Tasks")
+                        }
+                    }
+                }
+            }
+        }
+
+        items(
+            scheduledTasks,
+            key = { it.id }
+        ) { task ->
+
+            val done = task.id in completedIds
+
+            val warnings =
+                conflictMap[task.id].orEmpty()
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = Color(0xFF1D2037)
+                )
+            ) {
+
+                Column(
+                    Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+
+                        Checkbox(
+                            checked = done,
+                            onCheckedChange = {
+                                vm.setCompleted(task, it, date)
+                            },
+                            enabled = date == LocalDate.now()
+                        )
+
+                        Column(Modifier.weight(1f)) {
+
+                            Text(
+                                task.title,
+                                fontSize = 18.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+
+                            Text(
+                                "${task.category} | ${task.priority}",
+                                fontSize = 12.sp,
+                                color = Color(0xFF9CA3AF)
+                            )
+                        }
+                    }
+
+                    HorizontalDivider()
+
+                    Text(
+                        TimeUtils.formatTime(task.startTime) +
+                            " - " +
+                            TimeUtils.formatEndTime(
+                                task.startTime,
+                                task.durationMinutes
+                            ),
+                        color = Color(0xFFA78BFA),
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    Text(
+                        TimeUtils.formatDuration(
+                            task.durationMinutes
+                        )
+                    )
+
+                    Text(
+                        if (done) "Completed"
+                        else if (date.isAfter(LocalDate.now()))
+                            "Scheduled"
+                        else "Pending",
+                        color = if (done)
+                            Color(0xFF34D399)
+                        else Color(0xFF9CA3AF)
+                    )
+
+                    warnings.forEach { warning ->
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+
+                            Icon(
+                                Icons.Default.Warning,
+                                null,
+                                tint = Color(0xFFFBBF24),
+                                modifier = Modifier.size(18.dp)
+                            )
+
+                            Spacer(Modifier.width(8.dp))
+
+                            Text(
+                                warning,
+                                color = Color(0xFFFBBF24),
+                                fontSize = 12.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
