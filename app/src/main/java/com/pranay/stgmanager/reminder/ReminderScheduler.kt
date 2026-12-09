@@ -93,7 +93,16 @@ object ReminderScheduler {
         )
     }
 
+    // STG_SNOOZE_CANCEL_V1
+
     fun cancel(context: Context, taskId: Long) {
+
+        cancelRegular(context, taskId)
+
+        SnoozeScheduler.cancel(context, taskId)
+    }
+
+    private fun cancelRegular(context: Context, taskId: Long) {
 
         pendingIntent(
             context,
@@ -112,7 +121,7 @@ object ReminderScheduler {
         now: LocalDateTime = LocalDateTime.now()
     ): Boolean {
 
-        cancel(context, task.id)
+        cancelRegular(context, task.id)
 
         val next = nextOccurrence(task, now)
             ?: return false

@@ -1,4 +1,4 @@
-﻿package com.pranay.stgmanager.reminder
+package com.pranay.stgmanager.reminder
 
 import android.app.Service
 import android.app.NotificationChannel
@@ -75,7 +75,7 @@ class AlarmPlaybackService : Service() {
 
         if (intent.action == "STG_STOP_PLAYBACK") {
 
-            if (activeTaskId == id) {
+            if (activeTaskId == id || activeTaskId == -1L) {
                 stopSelf()
             }
 

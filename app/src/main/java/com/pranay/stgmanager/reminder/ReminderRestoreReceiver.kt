@@ -48,6 +48,10 @@ val repository =
                         )
                     }
 
+            // STG_RESTORE_SNOOZE_V1
+
+                SnoozeScheduler.restore(appContext)
+
             } catch (e: Exception) {
 
                 Log.e(

@@ -50,6 +50,33 @@ class ReminderReceiver : BroadcastReceiver() {
 
             try {
 
+                // STG_SNOOZE_RECEIVER_V1
+
+                val isSnooze =
+                    intent.action == SnoozeScheduler.ACTION
+
+                if (isSnooze) {
+
+                    val originalOccurrence =
+                        intent.getStringExtra("occurrence")
+                            ?: return@launch
+
+                    val due =
+                        intent.getLongExtra(
+                            "snooze_due",
+                            -1L
+                        )
+
+                    if (
+                        !SnoozeScheduler.consume(
+                            appContext,
+                            id,
+                            originalOccurrence,
+                            due
+                        )
+                    ) return@launch
+                }
+
                 // STG_SLEEP_RECEIVER_V1
 
                 if (SleepAlarmScheduler.isSleepAlarm(id)) {
@@ -213,10 +240,13 @@ val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
                         }
                     }
 
-                    ReminderScheduler.schedule(
-                        appContext,
-                        task
-                    )
+                    if (!isSnooze) {
+
+                        ReminderScheduler.schedule(
+                            appContext,
+                            task
+                        )
+                    }
                 }
 
             } catch (e: Exception) {

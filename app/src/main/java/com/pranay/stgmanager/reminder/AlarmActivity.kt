@@ -1,6 +1,12 @@
-﻿package com.pranay.stgmanager.reminder
+package com.pranay.stgmanager.reminder
 
 import android.os.Bundle
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
+import com.pranay.stgmanager.data.local.STGDatabase
+import com.pranay.stgmanager.data.repository.FocusRepository
+import java.time.LocalDate
+import java.time.LocalTime
 import android.os.Build
 import android.content.Intent
 import android.view.WindowManager
@@ -38,6 +44,12 @@ import java.util.Locale
 class AlarmActivity : ComponentActivity() {
 
     private var taskId = -1L
+
+    // STG_ALARM_FOCUS_V1
+
+    private var actionBusy by mutableStateOf(false)
+
+    private var actionMessage by mutableStateOf("")
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -111,10 +123,117 @@ class AlarmActivity : ComponentActivity() {
                         dismissAlarm()
                     },
 
+                    showTaskActions = taskId > 0 &&
+                        !SleepAlarmScheduler.isSleepAlarm(taskId),
+
+                    actionBusy = actionBusy,
+
+                    actionMessage = actionMessage,
+
+                    onStartTask = {
+                        runAlarmAction()
+                    },
+
+                    onSnooze = { minutes ->
+                        runAlarmAction(minutes)
+                    },
+
                     onOpen = {
                         openManager()
                     }
                 )
+            }
+        }
+    }
+
+    private fun runAlarmAction(minutes: Int? = null) {
+
+        if (actionBusy || SleepAlarmScheduler.isSleepAlarm(taskId)) {
+            return
+        }
+
+        actionBusy = true
+        actionMessage = ""
+
+        lifecycleScope.launch {
+
+            try {
+
+                val occurrence = LocalDateTime.parse(
+                    intent.getStringExtra("occurrence")
+                )
+
+                val database =
+                    STGDatabase.getDatabase(applicationContext)
+
+                val dao = database.taskDao()
+
+                val task = requireNotNull(
+                    dao.getActiveTask(taskId)
+                ) {
+                    "Task is no longer available."
+                }
+
+                check(task.reminderEnabled) {
+                    "This task alarm is disabled."
+                }
+
+                check(
+                    task.isScheduledOn(occurrence.toLocalDate()) &&
+                    LocalTime.parse(task.startTime) == occurrence.toLocalTime()
+                ) {
+                    "This reminder is no longer valid."
+                }
+
+                check(
+                    dao.completionCount(
+                        taskId,
+                        occurrence.toLocalDate().toString()
+                    ) == 0
+                ) {
+                    "This task is already completed."
+                }
+
+                if (minutes != null) {
+
+                    SnoozeScheduler.schedule(
+                        applicationContext,
+                        taskId,
+                        occurrence.toString(),
+                        minutes
+                    )
+
+                    dismissAlarm()
+
+                } else {
+
+                    check(
+                        occurrence.toLocalDate() == LocalDate.now()
+                    ) {
+                        "This reminder belongs to an earlier day."
+                    }
+
+                    FocusRepository(database).start(taskId)
+
+                    SnoozeScheduler.cancel(
+                        applicationContext,
+                        taskId
+                    )
+
+                    openManager()
+                }
+
+            } catch (e: Exception) {
+
+                if (e is kotlinx.coroutines.CancellationException)
+                    throw e
+
+                actionMessage =
+                    e.message ?: "Unable to perform alarm action."
+
+            } finally {
+
+                actionBusy = false
             }
         }
     }
@@ -209,6 +328,11 @@ private fun CompactAlarmScreen(
     category: String,
     tone: String,
     onStop: () -> Unit,
+    showTaskActions: Boolean,
+    actionBusy: Boolean,
+    actionMessage: String,
+    onStartTask: () -> Unit,
+    onSnooze: (Int) -> Unit,
     onOpen: () -> Unit
 ) {
 
@@ -254,10 +378,10 @@ private fun CompactAlarmScreen(
             .padding(horizontal = 24.dp)
     ) {
 
-        val compact = maxHeight < 650.dp
+        val compact = maxHeight < 780.dp
 
         val stopSize = minOf(
-            if (compact) 120.dp else 160.dp,
+            if (compact) 112.dp else 150.dp,
             maxHeight * 0.25f,
             maxWidth * 0.6f
         )
@@ -297,7 +421,7 @@ private fun CompactAlarmScreen(
                         Locale.ENGLISH
                     )
                 ),
-                fontSize = if (compact) 48.sp else 64.sp,
+                fontSize = if (compact) 40.sp else 60.sp,
                 color = Color.White,
                 fontWeight = FontWeight.Light
             )
@@ -320,7 +444,7 @@ private fun CompactAlarmScreen(
                 contentDescription = "Ringing Alarm",
                 tint = Color(0xFFA78BFA),
                 modifier = Modifier
-                    .size(if (compact) 40.dp else 64.dp)
+                    .size(if (compact) 30.dp else 48.dp)
                     .scale(pulse)
             )
 
@@ -397,6 +521,105 @@ private fun CompactAlarmScreen(
             )
 
             Spacer(Modifier.weight(1f))
+
+            // STG_ALARM_ACTIONS_UI_V1
+
+            if (showTaskActions) {
+
+                Button(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+
+                    enabled = !actionBusy,
+
+                    onClick = onStartTask,
+
+                    shape = RoundedCornerShape(16.dp),
+
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFF7C3AED),
+                        contentColor = Color.White
+                    )
+                ) {
+
+                    Icon(
+                        Icons.Default.PlayArrow,
+                        contentDescription = null
+                    )
+
+                    Spacer(Modifier.width(8.dp))
+
+                    Text(
+                        if (actionBusy)
+                            "Please wait..."
+                        else
+                            "START TASK",
+
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+
+                Text(
+                    "Snooze alarm",
+
+                    color = Color(0xFFC4B5FD),
+
+                    fontSize = 12.sp
+                )
+
+                Spacer(Modifier.height(4.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+
+                    horizontalArrangement =
+                        Arrangement.spacedBy(6.dp)
+                ) {
+
+                    listOf(5, 10, 15).forEach { minutes ->
+
+                        OutlinedButton(
+                            modifier = Modifier.weight(1f),
+
+                            enabled = !actionBusy,
+
+                            contentPadding =
+                                PaddingValues(4.dp),
+
+                            onClick = {
+                                onSnooze(minutes)
+                            }
+                        ) {
+
+                            Text(
+                                "$minutes min",
+
+                                fontSize = 12.sp,
+
+                                color = Color(0xFFC4B5FD)
+                            )
+                        }
+                    }
+                }
+
+                if (actionMessage.isNotBlank()) {
+
+                    Text(
+                        actionMessage,
+
+                        color = Color(0xFFF87171),
+
+                        fontSize = 12.sp,
+
+                        textAlign = TextAlign.Center
+                    )
+                }
+
+                Spacer(Modifier.height(8.dp))
+            }
 
             OutlinedButton(
                 onClick = onOpen,
