@@ -138,7 +138,7 @@ class TaskViewModel(application: Application) :
                     ) {
 
                         val scheduled =
-                            ReminderScheduler.schedule(
+                            ReminderScheduler.scheduleTask(
                                 appContext,
                                 savedTask
                             )
@@ -212,7 +212,7 @@ class TaskViewModel(application: Application) :
 
                     if (task.reminderEnabled) {
 
-                        ReminderScheduler.schedule(
+                        ReminderScheduler.scheduleTask(
                             appContext,
                             task
                         )
@@ -222,3 +222,4 @@ class TaskViewModel(application: Application) :
         }
     }
 }
+

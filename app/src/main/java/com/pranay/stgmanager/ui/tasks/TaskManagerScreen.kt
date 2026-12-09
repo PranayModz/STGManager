@@ -37,6 +37,10 @@ fun TaskManagerScreen(
     vm: TaskViewModel = viewModel()
 ) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
+    val timeContext = LocalContext.current
+    val timeRepo = remember(timeContext) { com.pranay.stgmanager.data.repository.TaskTimeRepository(timeContext) }
+    val timeChanges by timeRepo.changes.collectAsStateWithLifecycle(initialValue = emptyList())
+    var rescheduleId by remember { mutableStateOf<Long?>(null) }
     val completions by vm.completions.collectAsStateWithLifecycle()
 
     val focusSession by vm.focusSession.collectAsStateWithLifecycle()
@@ -159,6 +163,9 @@ fun TaskManagerScreen(
 
                         val completed = task.id in completedIds
                         val scheduledToday = task.isScheduledOn(today)
+                        val displayedTime = if (scheduledToday)
+                            com.pranay.stgmanager.scheduler.TaskTimes.time(task, today, timeChanges)
+                        else task.startTime
 
                         Card(
                             modifier = Modifier.fillMaxWidth(),
@@ -221,7 +228,7 @@ fun TaskManagerScreen(
                                 HorizontalDivider()
 
                                 Text(
-                                    "${TimeUtils.formatTime(task.startTime)} | ${TimeUtils.formatDuration(task.durationMinutes)}"
+                                    "${TimeUtils.formatTime(displayedTime)} | ${TimeUtils.formatDuration(task.durationMinutes)}"
                                 )
 
                                 Text(
@@ -321,6 +328,16 @@ fun TaskManagerScreen(
                                     vm = vm
                                 )
 
+                                if (focusSession?.taskId != task.id) {
+                                    OutlinedButton(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        onClick = { rescheduleId = task.id }
+                                    ) {
+                                        Icon(Icons.Default.Schedule, null)
+                                        Spacer(Modifier.width(8.dp))
+                                        Text("Reschedule")
+                                    }
+                                }
                                 if (task.notes.isNotBlank()) {
                                     Text(
                                         task.notes,
@@ -360,6 +377,9 @@ fun TaskManagerScreen(
         )
     }
 
+    rescheduleId?.let { id ->
+        TaskRescheduleDialog(id, onDismiss = { rescheduleId = null }, onSaved = { rescheduleId = null })
+    }
     deletingTask?.let { task ->
         AlertDialog(
             onDismissRequest = { deletingTask = null },
@@ -1214,3 +1234,4 @@ private fun DurationCounter(
         }
     }
 }
+

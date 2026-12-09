@@ -50,6 +50,7 @@ class AlarmActivity : ComponentActivity() {
     private var actionBusy by mutableStateOf(false)
 
     private var actionMessage by mutableStateOf("")
+    private var showReschedule by mutableStateOf(false)
 
     @Suppress("DEPRECATION")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -109,6 +110,13 @@ class AlarmActivity : ComponentActivity() {
                     dismissAlarm()
                 }
 
+                if (showReschedule) {
+                    com.pranay.stgmanager.ui.tasks.TaskRescheduleDialog(
+                        taskId = taskId,
+                        onDismiss = { showReschedule = false },
+                        onSaved = { showReschedule = false; dismissAlarm() }
+                    )
+                }
                 CompactAlarmScreen(
                     title = title,
                     category = category,
@@ -138,6 +146,13 @@ class AlarmActivity : ComponentActivity() {
                         runAlarmAction(minutes)
                     },
 
+                    onReschedule = {
+                        val date = runCatching {
+                            LocalDateTime.parse(intent.getStringExtra("occurrence")).toLocalDate()
+                        }.getOrNull()
+                        if (date == LocalDate.now()) showReschedule = true
+                        else actionMessage = "Open Tasks to change a regular time."
+                    },
                     onOpen = {
                         openManager()
                     }
@@ -180,7 +195,9 @@ class AlarmActivity : ComponentActivity() {
 
                 check(
                     task.isScheduledOn(occurrence.toLocalDate()) &&
-                    LocalTime.parse(task.startTime) == occurrence.toLocalTime()
+                    LocalTime.parse(com.pranay.stgmanager.scheduler.TaskTimes.time(
+                        task, occurrence.toLocalDate(), dao.getTimeChanges(taskId)
+                    )) == occurrence.toLocalTime()
                 ) {
                     "This reminder is no longer valid."
                 }
@@ -333,6 +350,7 @@ private fun CompactAlarmScreen(
     actionMessage: String,
     onStartTask: () -> Unit,
     onSnooze: (Int) -> Unit,
+    onReschedule: () -> Unit,
     onOpen: () -> Unit
 ) {
 
@@ -621,25 +639,21 @@ private fun CompactAlarmScreen(
                 Spacer(Modifier.height(8.dp))
             }
 
-            OutlinedButton(
-                onClick = onOpen,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(30.dp)
-            ) {
-
-                Icon(Icons.Default.OpenInNew, null)
-
-                Spacer(Modifier.width(8.dp))
-
-                Text(
-                    "Open STG Manager",
-                    fontSize = 15.sp
-                )
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (showTaskActions) {
+                    OutlinedButton(modifier = Modifier.weight(1f), enabled = !actionBusy, onClick = onReschedule,
+                        contentPadding = PaddingValues(4.dp)) {
+                        Text("Reschedule", fontSize = 12.sp)
+                    }
+                }
+                OutlinedButton(modifier = Modifier.weight(1f), enabled = !actionBusy, onClick = onOpen,
+                    contentPadding = PaddingValues(4.dp)) {
+                    Text("Open App", fontSize = 12.sp)
+                }
             }
 
             Spacer(Modifier.height(16.dp))
         }
     }
 }
+

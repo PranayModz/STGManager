@@ -42,7 +42,7 @@ val repository =
                 repository.tasks.first()
                     .forEach { task ->
 
-                        ReminderScheduler.schedule(
+                        ReminderScheduler.scheduleTask(
                             appContext,
                             task
                         )
@@ -67,3 +67,4 @@ val repository =
         }
     }
 }
+

@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import com.pranay.stgmanager.data.local.STGDatabase
+import com.pranay.stgmanager.data.model.TaskTimeChange
+import com.pranay.stgmanager.scheduler.TaskTimes
 import com.pranay.stgmanager.data.model.TaskEntity
 import java.time.LocalDateTime
 import java.time.LocalDate
@@ -29,7 +32,8 @@ object ReminderScheduler {
 
     fun nextOccurrence(
         task: TaskEntity,
-        now: LocalDateTime = LocalDateTime.now()
+        now: LocalDateTime = LocalDateTime.now(),
+        changes: List<TaskTimeChange> = emptyList()
     ): LocalDateTime? {
 
         if (task.archived || !task.reminderEnabled) {
@@ -40,7 +44,7 @@ object ReminderScheduler {
             task.scheduledDate
         )
 
-        val time = LocalTime.parse(task.startTime)
+
 
         val startingDate = maxOf(
             now.toLocalDate(),
@@ -53,7 +57,7 @@ object ReminderScheduler {
 
             if (!task.isScheduledOn(date)) continue
 
-            val candidate = date.atTime(time)
+            val candidate = date.atTime(LocalTime.parse(TaskTimes.time(task, date, changes)))
 
             if (candidate.isAfter(now)) {
                 return candidate
@@ -115,15 +119,26 @@ object ReminderScheduler {
         }
     }
 
+    suspend fun scheduleTask(context: Context, task: TaskEntity): Boolean {
+        val dao = STGDatabase.getDatabase(context).taskDao()
+        val latest = dao.getActiveTask(task.id)
+        if (latest == null) {
+            cancel(context, task.id)
+            return false
+        }
+        return schedule(context, latest, changes = dao.getTimeChanges(task.id))
+    }
+
     fun schedule(
         context: Context,
         task: TaskEntity,
-        now: LocalDateTime = LocalDateTime.now()
+        now: LocalDateTime = LocalDateTime.now(),
+        changes: List<TaskTimeChange> = emptyList()
     ): Boolean {
 
         cancelRegular(context, task.id)
 
-        val next = nextOccurrence(task, now)
+        val next = nextOccurrence(task, now, changes)
             ?: return false
 
         val millis = next
@@ -191,3 +206,4 @@ object ReminderScheduler {
         return true
     }
 }
+

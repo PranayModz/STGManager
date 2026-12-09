@@ -1,6 +1,7 @@
 package com.pranay.stgmanager.data.local
 
 import androidx.room.*
+import com.pranay.stgmanager.data.model.TaskTimeChange
 import com.pranay.stgmanager.data.model.FocusSession
 import com.pranay.stgmanager.data.model.TaskEntity
 import com.pranay.stgmanager.data.model.TaskCompletion
@@ -8,6 +9,26 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
+    @Query("SELECT * FROM task_time_changes")
+    fun observeTimeChanges(): Flow<List<TaskTimeChange>>
+
+    @Query("SELECT * FROM task_time_changes WHERE taskId = :taskId")
+    suspend fun getTimeChanges(taskId: Long): List<TaskTimeChange>
+
+    @Query("SELECT * FROM task_time_changes")
+    suspend fun getAllTimeChanges(): List<TaskTimeChange>
+
+    @Query("SELECT * FROM tasks WHERE archived = 0")
+    suspend fun getActiveTasksNow(): List<TaskEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun saveTimeChange(change: TaskTimeChange)
+
+    @Query("DELETE FROM task_time_changes WHERE taskId = :taskId AND date >= :date")
+    suspend fun clearFutureTimeChanges(taskId: Long, date: String)
+
+    @Query("DELETE FROM task_time_changes WHERE taskId = :taskId")
+    suspend fun clearTaskTimeChanges(taskId: Long)
 
     @Query("SELECT * FROM focus_sessions WHERE id = 1")
     fun observeFocusSession(): Flow<FocusSession?>
@@ -36,6 +57,7 @@ interface TaskDao {
     @Transaction
     suspend fun archiveWithSession(taskId: Long) {
         archive(taskId)
+        clearTaskTimeChanges(taskId)
         removeFocusSession(taskId)
     }
 

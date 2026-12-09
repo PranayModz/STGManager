@@ -178,13 +178,15 @@ val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
                         intent.getStringExtra("occurrence")
                     )
 
+                    val effectiveTime = com.pranay.stgmanager.scheduler.TaskTimes.time(
+                        task, occurrence.toLocalDate(),
+                        STGDatabase.getDatabase(appContext).taskDao().getTimeChanges(id)
+                    )
                     val valid =
                         task.isScheduledOn(
                             occurrence.toLocalDate()
                         ) &&
-                        java.time.LocalTime.parse(
-                            task.startTime
-                        ) == occurrence.toLocalTime()
+                        java.time.LocalTime.parse(effectiveTime) == occurrence.toLocalTime()
 
                     val completed = repository.completions
                         .first()
@@ -201,11 +203,7 @@ val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
                         val sound =
                             AlarmSoundPreferences(appContext).load()
 
-                        val shown = ReminderNotifications.show(
-                            appContext,
-                            task,
-                            occurrence.toString()
-                        )
+                        val shown = ReminderNotifications.show(appContext, task.copy(startTime = effectiveTime), occurrence.toString())
 
                         if (
                             shown &&
@@ -242,10 +240,7 @@ val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
 
                     if (!isSnooze) {
 
-                        ReminderScheduler.schedule(
-                            appContext,
-                            task
-                        )
+                        ReminderScheduler.scheduleTask(appContext, task)
                     }
                 }
 
@@ -260,3 +255,4 @@ val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
         }
     }
 }
+
