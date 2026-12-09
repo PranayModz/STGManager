@@ -13,5 +13,6 @@ data class TaskCompletion(
     val date: String,
     val completedAt: Long = System.currentTimeMillis(),
     val durationMinutes: Int,
-    val category: String
+    val category: String,
+    val actualFocusSeconds: Long? = null
 )

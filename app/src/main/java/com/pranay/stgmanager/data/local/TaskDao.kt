@@ -1,12 +1,50 @@
 package com.pranay.stgmanager.data.local
 
 import androidx.room.*
+import com.pranay.stgmanager.data.model.FocusSession
 import com.pranay.stgmanager.data.model.TaskEntity
 import com.pranay.stgmanager.data.model.TaskCompletion
 import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
+
+    @Query("SELECT * FROM focus_sessions WHERE id = 1")
+    fun observeFocusSession(): Flow<FocusSession?>
+
+    @Query("SELECT * FROM focus_sessions WHERE id = 1")
+    suspend fun getFocusSession(): FocusSession?
+
+    @Query("SELECT * FROM tasks WHERE id = :taskId AND archived = 0")
+    suspend fun getActiveTask(taskId: Long): TaskEntity?
+
+    @Query("SELECT COUNT(*) FROM task_completions WHERE taskId = :taskId AND date = :date")
+    suspend fun completionCount(taskId: Long, date: String): Int
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insertFocusSession(session: FocusSession)
+
+    @Update
+    suspend fun updateFocusSession(session: FocusSession)
+
+    @Query("DELETE FROM focus_sessions WHERE taskId = :taskId")
+    suspend fun removeFocusSession(taskId: Long)
+
+    @Query("DELETE FROM focus_sessions WHERE taskId = :taskId AND date = :date")
+    suspend fun removeFocusOccurrence(taskId: Long, date: String)
+
+    @Transaction
+    suspend fun archiveWithSession(taskId: Long) {
+        archive(taskId)
+        removeFocusSession(taskId)
+    }
+
+    @Transaction
+    suspend fun completeWithSession(completion: TaskCompletion) {
+        complete(completion)
+        removeFocusOccurrence(completion.taskId, completion.date)
+    }
+
 
     @Query("SELECT * FROM tasks WHERE archived = 0 ORDER BY startTime ASC")
     fun observeTasks(): Flow<List<TaskEntity>>

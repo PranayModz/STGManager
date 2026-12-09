@@ -1,4 +1,4 @@
-﻿package com.pranay.stgmanager.viewmodel
+package com.pranay.stgmanager.viewmodel
 
 import android.app.Application
 import android.util.Log
@@ -38,6 +38,75 @@ class TaskViewModel(application: Application) :
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = emptyList()
     )
+
+    // STG_FOCUS_ENGINE_V1
+
+    private val focusRepository =
+        com.pranay.stgmanager.data.repository.FocusRepository(
+            STGDatabase.getDatabase(application)
+        )
+
+    val focusSession = focusRepository.session.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
+
+    private val _focusMessage = MutableStateFlow("")
+
+    val focusMessage = _focusMessage.asStateFlow()
+
+    private fun focusAction(action: suspend () -> Unit) {
+
+        viewModelScope.launch {
+
+            operationLock.withLock {
+
+                try {
+
+                    _focusMessage.value = ""
+
+                    action()
+
+                } catch (e: Exception) {
+
+                    if (e is kotlinx.coroutines.CancellationException)
+                        throw e
+
+                    _focusMessage.value =
+                        e.message ?: "Unable to update focus session."
+
+                    Log.e("STGFocus", "Focus action failed", e)
+                }
+            }
+        }
+    }
+
+    fun startFocus(taskId: Long) = focusAction {
+        focusRepository.start(taskId)
+    }
+
+    fun pauseFocus(taskId: Long) = focusAction {
+        focusRepository.pause(taskId)
+    }
+
+    fun resumeFocus(taskId: Long) = focusAction {
+        focusRepository.resume(taskId)
+    }
+
+    fun cancelFocus(taskId: Long) = focusAction {
+        focusRepository.cancel(taskId)
+    }
+
+    fun finishFocus(taskId: Long) = focusAction {
+
+        focusRepository.finish(taskId)
+
+        ReminderNotifications.dismiss(
+            appContext,
+            taskId
+        )
+    }
 
     fun saveTask(task: TaskEntity) {
 

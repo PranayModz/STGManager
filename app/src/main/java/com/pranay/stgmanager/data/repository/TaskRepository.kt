@@ -1,4 +1,4 @@
-﻿package com.pranay.stgmanager.data.repository
+package com.pranay.stgmanager.data.repository
 
 import com.pranay.stgmanager.data.local.TaskDao
 import com.pranay.stgmanager.data.model.TaskEntity
@@ -25,7 +25,7 @@ class TaskRepository(private val dao: TaskDao) {
     }
 
     suspend fun delete(task: TaskEntity) {
-        dao.archive(task.id)
+        dao.archiveWithSession(task.id)
     }
 
     suspend fun complete(
@@ -35,7 +35,7 @@ class TaskRepository(private val dao: TaskDao) {
 
         if (!task.isScheduledOn(date)) return
 
-        dao.complete(
+        dao.completeWithSession(
             TaskCompletion(
                 taskId = task.id,
                 date = date.toString(),

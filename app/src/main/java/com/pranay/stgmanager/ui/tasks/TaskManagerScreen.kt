@@ -39,6 +39,10 @@ fun TaskManagerScreen(
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val completions by vm.completions.collectAsStateWithLifecycle()
 
+    val focusSession by vm.focusSession.collectAsStateWithLifecycle()
+
+    val focusMessage by vm.focusMessage.collectAsStateWithLifecycle()
+
     var selectedType by rememberSaveable {
         mutableStateOf("Daily")
     }
@@ -98,6 +102,15 @@ fun TaskManagerScreen(
                         label = { Text(type) }
                     )
                 }
+            }
+
+            if (focusMessage.isNotBlank()) {
+
+                Text(
+                    focusMessage,
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 12.sp
+                )
             }
 
             if (visibleTasks.isEmpty()) {
@@ -161,7 +174,7 @@ fun TaskManagerScreen(
                                 ) {
                                     Checkbox(
                                         checked = completed,
-                                        enabled = scheduledToday,
+                                        enabled = scheduledToday && focusSession?.taskId != task.id,
                                         onCheckedChange = {
                                             vm.setCompleted(task, it, today)
                                         }
@@ -222,6 +235,10 @@ fun TaskManagerScreen(
 
                                 Text(
                                     when {
+                                        focusSession?.taskId == task.id ->
+                                            if (focusSession?.runningSince != null)
+                                                "In Progress"
+                                            else "Paused"
                                         completed -> "Completed today"
                                         scheduledToday -> "Pending today"
                                         else -> "Not scheduled today"
@@ -291,6 +308,18 @@ fun TaskManagerScreen(
                                         }
                                     )
                                 }
+
+                                // STG_FOCUS_CONTROLS_V1
+
+                                HorizontalDivider()
+
+                                com.pranay.stgmanager.ui.focus.FocusTaskControls(
+                                    task = task,
+                                    session = focusSession,
+                                    completed = completed,
+                                    scheduledToday = scheduledToday,
+                                    vm = vm
+                                )
 
                                 if (task.notes.isNotBlank()) {
                                     Text(
