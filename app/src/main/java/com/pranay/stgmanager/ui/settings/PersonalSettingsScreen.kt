@@ -236,6 +236,8 @@ fun PersonalSettingsScreen() {
 
         AlarmSoundSettingsCard()
 
+        BackupRestoreCard()
+
         
 
         Card(
@@ -263,3 +265,4 @@ fun PersonalSettingsScreen() {
         }
     }
 }
+

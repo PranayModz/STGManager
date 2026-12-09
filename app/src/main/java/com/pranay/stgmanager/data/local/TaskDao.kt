@@ -9,6 +9,31 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface TaskDao {
+
+    // STG_BACKUP_V1
+    @Query("SELECT * FROM tasks ORDER BY id")
+    suspend fun backupTasks(): List<TaskEntity>
+
+    @Query("SELECT * FROM task_completions")
+    suspend fun backupCompletions(): List<TaskCompletion>
+
+    @Query("DELETE FROM task_time_changes")
+    suspend fun backupClearTimes()
+
+    @Query("DELETE FROM task_completions")
+    suspend fun backupClearCompletions()
+
+    @Query("DELETE FROM tasks")
+    suspend fun backupClearTasks()
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun backupInsertTasks(tasks: List<TaskEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun backupInsertCompletions(completions: List<TaskCompletion>)
+
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun backupInsertTimes(changes: List<TaskTimeChange>)
     @Query("SELECT * FROM task_time_changes")
     fun observeTimeChanges(): Flow<List<TaskTimeChange>>
 
@@ -89,3 +114,4 @@ interface TaskDao {
     @Query("DELETE FROM task_completions WHERE taskId = :taskId AND date = :date")
     suspend fun undoCompletion(taskId: Long, date: String)
 }
+

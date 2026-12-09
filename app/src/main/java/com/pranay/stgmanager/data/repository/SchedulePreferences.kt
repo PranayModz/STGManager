@@ -37,7 +37,7 @@ class SchedulePreferences(context: Context) {
         )
     }
 
-    suspend fun save(settings: SleepSettings) {
+    suspend fun save(settings: SleepSettings, scheduleAlarms: Boolean = true) {
 
         require(settings.sleepTime != settings.wakeTime)
 
@@ -48,9 +48,10 @@ class SchedulePreferences(context: Context) {
         }
     
 // STG_SLEEP_ALARM_CONNECTION
-        com.pranay.stgmanager.reminder.SleepAlarmScheduler.scheduleAll(
+        if (scheduleAlarms) com.pranay.stgmanager.reminder.SleepAlarmScheduler.scheduleAll(
             alarmContext,
             settings
         )
 }
 }
+
