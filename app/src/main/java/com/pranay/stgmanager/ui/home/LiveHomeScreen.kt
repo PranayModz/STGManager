@@ -42,6 +42,8 @@ fun LiveHomeScreen(
 ) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val completions by vm.completions.collectAsStateWithLifecycle()
+    val timeChanges by vm.timeChanges.collectAsStateWithLifecycle()
+    val focusSession by vm.focusSession.collectAsStateWithLifecycle()
 
     var today by remember {
         mutableStateOf(LocalDate.now())
@@ -61,7 +63,7 @@ fun LiveHomeScreen(
 
     val todayTasks = tasks.filter {
         it.isScheduledOn(today)
-    }.sortedBy { it.startTime }
+    }.sortedBy { com.pranay.stgmanager.scheduler.TaskTimes.time(it, today, timeChanges) }
 
     val todayTaskIds = todayTasks.map { it.id }.toSet()
 
@@ -91,6 +93,7 @@ fun LiveHomeScreen(
 
     val percentage = (progress * 100).toInt()
 
+    val actualRecords = todayCompletions.filter { it.actualFocusSeconds != null }
     val productiveMinutes = todayCompletions.sumOf {
         it.durationMinutes
     }
@@ -128,7 +131,8 @@ fun LiveHomeScreen(
         else -> "Hello"
     }
 
-    val timeLabel = TimeUtils.formatDuration(productiveMinutes)
+    val timeLabel = if (actualRecords.isEmpty()) "--"
+        else TimeUtils.formatWorkSeconds(actualRecords.sumOf { it.actualFocusSeconds ?: 0L })
 
     Column(
         modifier = Modifier
@@ -245,7 +249,7 @@ fun LiveHomeScreen(
                 Modifier.weight(1f),
                 Icons.Default.Timer,
                 timeLabel,
-                "Est. work",
+                "Actual work",
                 Blue
             )
 
@@ -312,9 +316,10 @@ fun LiveHomeScreen(
         todayTasks.forEach { task ->
 
             val done = task.id in completedIds
+            val effectiveTime = com.pranay.stgmanager.scheduler.TaskTimes.time(task, today, timeChanges)
 
             val overdue = !done &&
-                LocalTime.parse(task.startTime)
+                LocalTime.parse(effectiveTime)
                     .isBefore(currentTime)
 
             Card(
@@ -332,6 +337,7 @@ fun LiveHomeScreen(
 
                     Checkbox(
                         checked = done,
+                        enabled = focusSession?.taskId != task.id,
                         onCheckedChange = {
                             vm.setCompleted(task, it, today)
                         }
@@ -356,6 +362,7 @@ fun LiveHomeScreen(
                         Text(
                             when {
                                 done -> "Completed"
+                                focusSession?.taskId == task.id -> if (focusSession?.runningSince == null) "Paused" else "In Progress"
                                 overdue -> "Start time passed"
                                 else -> "Upcoming"
                             },
@@ -369,7 +376,7 @@ fun LiveHomeScreen(
                     }
 
                     Text(
-                        TimeUtils.formatTime(task.startTime),
+                        TimeUtils.formatTime(effectiveTime),
                         color = Purple,
                         fontWeight = FontWeight.Bold
                     )

@@ -27,6 +27,11 @@ class TaskViewModel(application: Application) :
         STGDatabase.getDatabase(application).taskDao()
     )
 
+    val timeChanges = STGDatabase.getDatabase(appContext).taskDao()
+        .observeTimeChanges().stateIn(
+            viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList()
+        )
+
     val tasks = repository.tasks.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

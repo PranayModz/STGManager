@@ -184,12 +184,7 @@ fun STGManagerApp() {
                         }
                     )
 
-                    STGScreen.GROWTH.name -> ModuleScreen(
-                        title = "Growth",
-                        subtitle = "Become better every day.",
-                        icon = Icons.AutoMirrored.Filled.TrendingUp,
-                        message = "Complete tasks to track your growth."
-                    )
+                    STGScreen.GROWTH.name -> com.pranay.stgmanager.ui.growth.WorkGrowthScreen()
 
                     STGScreen.SETTINGS.name -> PersonalSettingsScreen()
                 }

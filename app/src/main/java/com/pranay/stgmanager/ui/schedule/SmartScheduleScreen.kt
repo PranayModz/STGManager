@@ -1,4 +1,4 @@
-﻿package com.pranay.stgmanager.ui.schedule
+package com.pranay.stgmanager.ui.schedule
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -36,6 +36,8 @@ fun SmartScheduleScreen(
     val completions by vm.completions
         .collectAsStateWithLifecycle()
 
+    val timeChanges by vm.timeChanges.collectAsStateWithLifecycle()
+    val focusSession by vm.focusSession.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     val prefs = remember(context) {
@@ -54,7 +56,7 @@ fun SmartScheduleScreen(
 
     val scheduledTasks = tasks.filter {
         it.isScheduledOn(date)
-    }.sortedBy { it.startTime }
+    }.sortedBy { com.pranay.stgmanager.scheduler.TaskTimes.time(it, date, timeChanges) }
 
     val completedIds = completions.filter {
         it.date == dateText
@@ -65,7 +67,7 @@ fun SmartScheduleScreen(
     }
 
     val conflictMap = remember(
-        tasks, date, settings
+        tasks, date, settings, timeChanges
     ) {
 
         val currentSettings = settings
@@ -74,13 +76,20 @@ fun SmartScheduleScreen(
             emptyMap<Long, List<String>>()
         } else {
 
+            val datedTasks = (-1L..1L).flatMap { offset ->
+                val day = date.plusDays(offset)
+                tasks.filter { it.isScheduledOn(day) }.map { task ->
+                    task.copy(type = "One-time", scheduledDate = day.toString(),
+                        startTime = com.pranay.stgmanager.scheduler.TaskTimes.time(task, day, timeChanges))
+                }
+            }
             scheduledTasks.associate { task ->
 
                 task.id to SmartScheduler.conflicts(
                     date = date,
-                    startTime = task.startTime,
+                    startTime = com.pranay.stgmanager.scheduler.TaskTimes.time(task, date, timeChanges),
                     duration = task.durationMinutes,
-                    tasks = tasks,
+                    tasks = datedTasks,
                     sleep = currentSettings,
                     excludeId = task.id
                 )
@@ -322,6 +331,7 @@ fun SmartScheduleScreen(
         ) { task ->
 
             val done = task.id in completedIds
+            val effectiveTime = com.pranay.stgmanager.scheduler.TaskTimes.time(task, date, timeChanges)
 
             val warnings =
                 conflictMap[task.id].orEmpty()
@@ -348,7 +358,7 @@ fun SmartScheduleScreen(
                             onCheckedChange = {
                                 vm.setCompleted(task, it, date)
                             },
-                            enabled = date == LocalDate.now()
+                            enabled = date == LocalDate.now() && focusSession?.taskId != task.id
                         )
 
                         Column(Modifier.weight(1f)) {
@@ -370,10 +380,10 @@ fun SmartScheduleScreen(
                     HorizontalDivider()
 
                     Text(
-                        TimeUtils.formatTime(task.startTime) +
+                        TimeUtils.formatTime(effectiveTime) +
                             " - " +
                             TimeUtils.formatEndTime(
-                                task.startTime,
+                                effectiveTime,
                                 task.durationMinutes
                             ),
                         color = Color(0xFFA78BFA),

@@ -1,10 +1,20 @@
-﻿package com.pranay.stgmanager.utils
+package com.pranay.stgmanager.utils
 
 import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object TimeUtils {
+    fun formatWorkSeconds(seconds: Long): String {
+        val safe = seconds.coerceAtLeast(0L)
+        if (safe < 60L) return "$safe sec"
+        val minutes = safe / 60L
+        val hours = minutes / 60L
+        val rest = minutes % 60L
+        return if (hours == 0L) "$rest min"
+        else if (rest == 0L) "$hours ${if (hours == 1L) "hr" else "hrs"}"
+        else "$hours ${if (hours == 1L) "hr" else "hrs"} $rest min"
+    }
 
     private val displayFormatter =
         DateTimeFormatter.ofPattern(
