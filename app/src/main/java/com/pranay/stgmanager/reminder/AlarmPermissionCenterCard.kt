@@ -1,4 +1,4 @@
-﻿package com.pranay.stgmanager.reminder
+package com.pranay.stgmanager.reminder
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -21,7 +21,7 @@ fun AlarmPermissionCenterCard() {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1D2037)
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
 
@@ -40,7 +40,7 @@ fun AlarmPermissionCenterCard() {
             Text(
                 "Manage all permissions required for reliable alarms.",
                 fontSize = 12.sp,
-                color = Color(0xFF9CA3AF)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Button(

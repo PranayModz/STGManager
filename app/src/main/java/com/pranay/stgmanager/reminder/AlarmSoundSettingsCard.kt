@@ -1,4 +1,4 @@
-﻿package com.pranay.stgmanager.reminder
+package com.pranay.stgmanager.reminder
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -100,7 +100,7 @@ fun AlarmSoundSettingsCard() {
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF1D2037)
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
 
@@ -134,7 +134,7 @@ fun AlarmSoundSettingsCard() {
 
                     Text(
                         "Your tasks. Your sound.",
-                        color = Color(0xFF9CA3AF),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         fontSize = 12.sp
                     )
                 }
@@ -200,7 +200,7 @@ fun AlarmSoundSettingsCard() {
 
                         Text(
                             "MP3, WAV, M4A and supported audio",
-                            color = Color(0xFF9CA3AF),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 11.sp
                         )
 
@@ -336,7 +336,7 @@ fun AlarmSoundSettingsCard() {
                 Text(
                     "Volume is relative to your phone's alarm volume.",
                     fontSize = 11.sp,
-                    color = Color(0xFF9CA3AF)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 

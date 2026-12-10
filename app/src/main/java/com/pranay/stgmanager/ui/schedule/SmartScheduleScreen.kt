@@ -119,7 +119,7 @@ fun SmartScheduleScreen(
 
             Text(
                 "Take control of your time.",
-                color = Color(0xFF9CA3AF)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
 
@@ -177,7 +177,7 @@ fun SmartScheduleScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF1D2037)
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
 
@@ -224,8 +224,8 @@ fun SmartScheduleScreen(
                                 "$conflictCount tasks have conflicts"
                         },
                         color = if (conflictCount == 0)
-                            Color(0xFF34D399)
-                        else Color(0xFFFBBF24)
+                            com.pranay.stgmanager.ui.theme.AdaptiveColor(Color(0xFF34D399), Color(0xFF047857))
+                        else com.pranay.stgmanager.ui.theme.AdaptiveColor(Color(0xFFFBBF24), Color(0xFF92400E))
                     )
                 }
             }
@@ -249,7 +249,7 @@ fun SmartScheduleScreen(
                             Icon(
                                 Icons.Default.Bedtime,
                                 null,
-                                tint = Color(0xFFA78BFA)
+                                tint = MaterialTheme.colorScheme.primary
                             )
 
                             Spacer(Modifier.width(12.dp))
@@ -311,7 +311,7 @@ fun SmartScheduleScreen(
                         Icon(
                             Icons.Default.EventAvailable,
                             null,
-                            tint = Color(0xFFA78BFA),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(42.dp)
                         )
 
@@ -340,7 +340,7 @@ fun SmartScheduleScreen(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(
-                    containerColor = Color(0xFF1D2037)
+                    containerColor = MaterialTheme.colorScheme.surface
                 )
             ) {
 
@@ -372,7 +372,7 @@ fun SmartScheduleScreen(
                             Text(
                                 "${task.category} | ${task.priority}",
                                 fontSize = 12.sp,
-                                color = Color(0xFF9CA3AF)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     }
@@ -386,7 +386,7 @@ fun SmartScheduleScreen(
                                 effectiveTime,
                                 task.durationMinutes
                             ),
-                        color = Color(0xFFA78BFA),
+                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold
                     )
 
@@ -402,8 +402,8 @@ fun SmartScheduleScreen(
                             "Scheduled"
                         else "Pending",
                         color = if (done)
-                            Color(0xFF34D399)
-                        else Color(0xFF9CA3AF)
+                            com.pranay.stgmanager.ui.theme.AdaptiveColor(Color(0xFF34D399), Color(0xFF047857))
+                        else MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     warnings.forEach { warning ->
@@ -415,7 +415,7 @@ fun SmartScheduleScreen(
                             Icon(
                                 Icons.Default.Warning,
                                 null,
-                                tint = Color(0xFFFBBF24),
+                                tint = com.pranay.stgmanager.ui.theme.AdaptiveColor(Color(0xFFFBBF24), Color(0xFF92400E)),
                                 modifier = Modifier.size(18.dp)
                             )
 
@@ -423,7 +423,7 @@ fun SmartScheduleScreen(
 
                             Text(
                                 warning,
-                                color = Color(0xFFFBBF24),
+                                color = com.pranay.stgmanager.ui.theme.AdaptiveColor(Color(0xFFFBBF24), Color(0xFF92400E)),
                                 fontSize = 12.sp
                             )
                         }

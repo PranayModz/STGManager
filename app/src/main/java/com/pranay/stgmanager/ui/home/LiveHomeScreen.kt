@@ -29,11 +29,16 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import kotlinx.coroutines.delay
 
-private val Purple = Color(0xFFA78BFA)
-private val Blue = Color(0xFF60A5FA)
-private val Muted = Color(0xFF9CA3AF)
-private val Panel = Color(0xFF1D2037)
-private val Green = Color(0xFF34D399)
+private val Purple: Color
+    @Composable get() = MaterialTheme.colorScheme.primary
+private val Blue: Color
+    @Composable get() = MaterialTheme.colorScheme.secondary
+private val Muted: Color
+    @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val Panel: Color
+    @Composable get() = MaterialTheme.colorScheme.surface
+private val Green: Color
+    @Composable get() = com.pranay.stgmanager.ui.theme.AdaptiveColor(Color(0xFF34D399), Color(0xFF047857))
 
 @Composable
 fun LiveHomeScreen(
@@ -173,8 +178,8 @@ fun LiveHomeScreen(
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            Color(0xFF30234E),
-                            Color(0xFF17263D)
+                            MaterialTheme.colorScheme.primaryContainer,
+                            MaterialTheme.colorScheme.secondaryContainer
                         )
                     ),
                     RoundedCornerShape(24.dp)
@@ -219,7 +224,7 @@ fun LiveHomeScreen(
                     progress = { animatedProgress },
                     modifier = Modifier.fillMaxSize(),
                     color = Purple,
-                    trackColor = Color(0xFF41415D),
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
                     strokeWidth = 8.dp
                 )
 
@@ -368,7 +373,7 @@ fun LiveHomeScreen(
                             },
                             color = when {
                                 done -> Green
-                                overdue -> Color(0xFFFBBF24)
+                                overdue -> com.pranay.stgmanager.ui.theme.AdaptiveColor(Color(0xFFFBBF24), Color(0xFF92400E))
                                 else -> Purple
                             },
                             fontSize = 11.sp
@@ -459,7 +464,7 @@ fun LiveHomeScreen(
                         },
                         modifier = Modifier.fillMaxWidth(),
                         color = Purple,
-                        trackColor = Color(0xFF41415D)
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant
                     )
 
                     Text(
@@ -581,7 +586,7 @@ private fun WeeklyActivityCard(
                                 .width(22.dp)
                                 .height(100.dp)
                                 .background(
-                                    Color(0xFF30334A),
+                                    MaterialTheme.colorScheme.surfaceVariant,
                                     RoundedCornerShape(7.dp)
                                 ),
                             contentAlignment = Alignment.BottomCenter
@@ -593,7 +598,7 @@ private fun WeeklyActivityCard(
                                     .height(100.dp * ratio)
                                     .background(
                                         if (index == 6) Purple
-                                        else Color(0xFF6650A4),
+                                        else MaterialTheme.colorScheme.secondary,
                                         RoundedCornerShape(7.dp)
                                     )
                             )

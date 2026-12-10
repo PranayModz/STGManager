@@ -1,4 +1,4 @@
-﻿package com.pranay.stgmanager.reminder
+package com.pranay.stgmanager.reminder
 
 import android.content.Context
 import android.net.Uri
