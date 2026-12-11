@@ -156,7 +156,7 @@ fun LiveHomeScreen(
         )
 
         Text(
-            "$greeting, Pranay!",
+            "$greeting!",
             fontSize = 26.sp,
             fontWeight = FontWeight.Bold
         )

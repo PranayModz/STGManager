@@ -213,7 +213,7 @@ fun HomeScreen(onCreateTask: () -> Unit) {
         )
 
         Text(
-            text = "Hello, Pranay! \uD83D\uDC4B",
+            text = "Hello! \uD83D\uDC4B",
             fontSize = 28.sp,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground
