@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
                     contentColor = MaterialTheme.colorScheme.onBackground
                 ) {
 
-                    STGManagerApp()
+                    com.pranay.stgmanager.ui.auth.AccountGate { STGManagerApp() }
                 }
             }
         }

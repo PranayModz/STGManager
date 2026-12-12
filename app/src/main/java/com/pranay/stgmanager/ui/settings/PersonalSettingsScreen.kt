@@ -230,6 +230,8 @@ fun PersonalSettingsScreen() {
             }
         }
 
+        com.pranay.stgmanager.ui.auth.OfflineAccountCard()
+
         com.pranay.stgmanager.ui.theme.AppearanceSettingsCard()
 
         com.pranay.stgmanager.reminder.AlarmPermissionCenterCard()
