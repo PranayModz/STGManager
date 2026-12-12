@@ -53,3 +53,14 @@ replay_pid*.log
 *.backup
 *.bak
 
+
+# Firebase local configuration
+google-services.json
+*service-account*.json
+*firebase-adminsdk*.json
+
+# Personal backups and databases
+STGManager_Backup*.zip
+*.db
+*.db-wal
+*.db-shm
