@@ -34,10 +34,10 @@ import java.time.format.DateTimeFormatter
 
 @Composable
 fun TaskManagerScreen(
-    vm: TaskViewModel = viewModel()
+    vm: TaskViewModel = com.pranay.stgmanager.ui.auth.workspaceTaskViewModel()
 ) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
-    val timeContext = LocalContext.current
+    val timeContext = com.pranay.stgmanager.ui.auth.workspaceContext()
     val timeRepo = remember(timeContext) { com.pranay.stgmanager.data.repository.TaskTimeRepository(timeContext) }
     val timeChanges by timeRepo.changes.collectAsStateWithLifecycle(initialValue = emptyList())
     var rescheduleId by remember { mutableStateOf<Long?>(null) }
@@ -478,9 +478,9 @@ fun TaskEditorDialog(
 
     // STG_SMART_SCHEDULING_V1
 
-    val scheduleContext = LocalContext.current
+    val scheduleContext = com.pranay.stgmanager.ui.auth.workspaceContext()
 
-    val scheduleVm: TaskViewModel = viewModel()
+    val scheduleVm: TaskViewModel = com.pranay.stgmanager.ui.auth.workspaceTaskViewModel()
 
     val existingTasks by scheduleVm.tasks
         .collectAsStateWithLifecycle()
@@ -1234,4 +1234,3 @@ private fun DurationCounter(
         }
     }
 }
-

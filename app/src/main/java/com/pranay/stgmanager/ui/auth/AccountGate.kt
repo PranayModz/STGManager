@@ -1,5 +1,14 @@
 package com.pranay.stgmanager.ui.auth
 
+import com.pranay.stgmanager.data.workspace.Workspace
+import com.pranay.stgmanager.data.local.STGDatabase
+import androidx.lifecycle.ViewModelStore
+import androidx.lifecycle.ViewModelStoreOwner
+import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+
 import android.content.Context
 import android.util.Patterns
 import androidx.activity.compose.BackHandler
@@ -23,6 +32,8 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.UserProfileChangeRequest
 
 private val LeaveOffline = compositionLocalOf<() -> Unit> { {} }
+private val CloudStatus = compositionLocalOf { "Not connected" }
+private val CurrentAccount = compositionLocalOf<FirebaseUser?> { null }
 
 @Composable
 fun AccountGate(offlineContent: @Composable () -> Unit) {
@@ -33,31 +44,71 @@ fun AccountGate(offlineContent: @Composable () -> Unit) {
     var offline by remember { mutableStateOf(prefs.getBoolean("offline", false)) }
     var ready by remember { mutableStateOf(auth == null) }
     DisposableEffect(auth) {
-        val listener = FirebaseAuth.AuthStateListener {
-            user = it.currentUser
-            ready = true
-        }
+        val listener = FirebaseAuth.AuthStateListener { user = it.currentUser; ready = true }
         auth?.addAuthStateListener(listener)
         onDispose { auth?.removeAuthStateListener(listener) }
     }
-    if (!ready) {
-        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-    } else if (user != null && auth != null) {
-        AccountPreview(auth, user!!) {
-            auth.signOut()
-            user = null
-            offline = false
-            prefs.edit().putBoolean("offline", false).apply()
+    val target = if (!ready) null else user?.uid?.let(Workspace::accountToken)
+        ?: if (offline) Workspace.GUEST else Workspace.NONE
+    var loaded by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf("") }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(target, retry) {
+        loaded = null
+        error = ""
+        if (target != null) {
+            try {
+                Workspace.activate(context, target)
+                loaded = target
+            } catch (e: CancellationException) { throw e }
+            catch (e: Exception) { error = "Unable to open workspace. Please retry." }
         }
-    } else if (offline) {
-        CompositionLocalProvider(LeaveOffline provides {
-            offline = false
-            prefs.edit().putBoolean("offline", false).apply()
-        }) { offlineContent() }
-    } else {
-        AuthForm(auth) {
+    }
+    when {
+        error.isNotEmpty() -> Column(Modifier.fillMaxSize().safeDrawingPadding().padding(24.dp),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(error)
+            Button(onClick = { retry++ }) { Text("Retry") }
+            TextButton(onClick = { auth?.signOut(); user = null; offline = false; prefs.edit().putBoolean("offline", false).apply(); retry++ }) { Text("Back to Login") }
+        }
+        target == null || loaded != target -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        target == Workspace.NONE -> AuthForm(auth) {
             offline = true
             prefs.edit().putBoolean("offline", true).apply()
+        }
+        else -> key(target) {
+            val workspace = remember(context, target) { Workspace.scoped(context, target) }
+            val owner = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
+            DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
+            var syncStatus by remember(target) { mutableStateOf("Connecting to cloud...") }
+            val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+            val uid = user?.uid
+            LaunchedEffect(target, uid, lifecycle) {
+                if (uid != null) {
+                    val sync = com.pranay.stgmanager.data.cloud.CloudSync(workspace, uid)
+                    lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                        while (true) {
+                            syncStatus = "Syncing..."
+                            syncStatus = try { sync.sync() }
+                            catch (e: CancellationException) { throw e }
+                            catch (e: Exception) { "Sync unavailable. Local data saved. Will retry." }
+                            kotlinx.coroutines.delay(60000L)
+                        }
+                    }
+                }
+            }
+            CompositionLocalProvider(
+                CloudStatus provides syncStatus,
+                LocalWorkspace provides workspace,
+                LocalViewModelStoreOwner provides owner,
+                CurrentAccount provides user,
+                LeaveOffline provides {
+                    prefs.edit().putBoolean("offline", false).apply()
+                    offline = false
+                    auth?.signOut()
+                    user = null
+                }
+            ) { offlineContent() }
         }
     }
 }
@@ -65,22 +116,45 @@ fun AccountGate(offlineContent: @Composable () -> Unit) {
 @Composable
 fun OfflineAccountCard() {
     val leave = LeaveOffline.current
+    val user = CurrentAccount.current
+    val workspace = workspaceContext()
+    val scope = rememberCoroutineScope()
     var confirm by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf("") }
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Account", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text("Offline Mode - your tasks stay on this phone.")
-            OutlinedButton(onClick = { confirm = true }, modifier = Modifier.fillMaxWidth()) {
-                Text("Login or Create Account")
+            Text("My Account", fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            if (user != null) {
+                Text(user.displayName.orEmpty().ifBlank { "Signed in" })
+                Text(user.email.orEmpty())
+                Text("Cloud Sync: ${CloudStatus.current}", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Tasks and completed work sync while the app is open. Keep a local backup.", fontSize = 12.sp)
+            } else Text("Offline Mode - your tasks stay on this phone.")
+            OutlinedButton(onClick = { confirm = true }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+                Text(if (user == null) "Login or Create Account" else "Logout")
             }
+            if (message.isNotBlank()) Text(message, color = MaterialTheme.colorScheme.error)
         }
     }
     if (confirm) AlertDialog(
-        onDismissRequest = { confirm = false },
-        title = { Text("Open account setup?") },
-        text = { Text("Your offline data stays on this phone. Finish any active task first. Cloud data sync is not ready yet.") },
-        confirmButton = { TextButton(onClick = { confirm = false; leave() }) { Text("Continue") } },
-        dismissButton = { TextButton(onClick = { confirm = false }) { Text("Cancel") } }
+        onDismissRequest = { if (!busy) confirm = false },
+        title = { Text(if (user == null) "Open account setup?" else "Logout?") },
+        text = { Text("Your data stays in this workspace on this phone. Its alarms will pause until you return.") },
+        confirmButton = { TextButton(enabled = !busy, onClick = {
+            busy = true
+            scope.launch {
+                try {
+                    check(STGDatabase.getDatabase(workspace).taskDao().getFocusSession() == null) { "Finish or cancel your active task first." }
+                    Workspace.activate(workspace, Workspace.NONE)
+                    confirm = false
+                    leave()
+                } catch (e: CancellationException) { throw e }
+                catch (e: Exception) { message = e.message ?: "Unable to leave workspace."; confirm = false }
+                finally { busy = false }
+            }
+        }) { Text("Continue") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text("Cancel") } }
     )
 }
 
@@ -165,19 +239,5 @@ private fun AuthForm(auth: FirebaseAuth?, onOffline: () -> Unit) {
             } else TextButton(enabled = !busy, onClick = { navigate("login") }) { Text("Back to Login") }
             TextButton(enabled = !busy, onClick = { navigate("welcome") }) { Text("Go Back") }
         }
-    }
-}
-
-// STG_SIMPLE_AUTH_V1
-@Composable
-private fun AccountPreview(auth: FirebaseAuth, user: FirebaseUser, onLogout: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text("Signed in", fontSize = 28.sp, fontWeight = FontWeight.Bold)
-        Text(user.email.orEmpty())
-        Text("Account storage is not connected yet. To use your existing tasks, log out and choose Continue Offline.")
-        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Logout") }
     }
 }

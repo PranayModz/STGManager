@@ -1,5 +1,9 @@
 package com.pranay.stgmanager.data.repository
 
+import com.pranay.stgmanager.data.workspace.Workspace
+import androidx.datastore.preferences.preferencesDataStoreFile
+import androidx.datastore.core.DataStore
+
 import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
@@ -8,6 +12,19 @@ import kotlinx.coroutines.flow.map
 private val Context.scheduleStore by preferencesDataStore(
     name = "schedule_settings"
 )
+
+private val accountStores = mutableMapOf<String, DataStore<Preferences>>()
+
+@Synchronized
+private fun workspaceStore(context: Context): DataStore<Preferences> {
+    val key = Workspace.token(context)
+    if (key == Workspace.GUEST) return Workspace.base(context).scheduleStore
+    return accountStores.getOrPut(key) {
+        PreferenceDataStoreFactory.create(produceFile = {
+            Workspace.base(context).preferencesDataStoreFile("schedule_settings_$key")
+        })
+    }
+}
 
 data class SleepSettings(
     val enabled: Boolean = true,
@@ -21,7 +38,7 @@ class SchedulePreferences(context: Context) {
 
 
     private val store =
-        context.applicationContext.scheduleStore
+        workspaceStore(context)
 
     private companion object {
         val ENABLED = booleanPreferencesKey("sleep_enabled")
@@ -31,7 +48,7 @@ class SchedulePreferences(context: Context) {
 
     val settings = store.data.map { prefs ->
         SleepSettings(
-            enabled = prefs[ENABLED] ?: true,
+            enabled = prefs[ENABLED] ?: (Workspace.token(alarmContext) == Workspace.GUEST),
             sleepTime = prefs[SLEEP] ?: "23:00",
             wakeTime = prefs[WAKE] ?: "07:00"
         )
@@ -54,4 +71,3 @@ class SchedulePreferences(context: Context) {
         )
 }
 }
-

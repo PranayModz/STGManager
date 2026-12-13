@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.reminder
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.app.Service
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,6 +24,7 @@ class AlarmPlaybackService : Service() {
     private lateinit var player: AlarmAudioPlayer
 
     private var activeTaskId = -1L
+    private var activeWorkspace = ""
 
     private val handler = Handler(Looper.getMainLooper())
 
@@ -69,13 +72,18 @@ class AlarmPlaybackService : Service() {
             return START_NOT_STICKY
         }
 
+        val scopedContext = Workspace.fromIntent(this, intent) ?: run {
+            if (activeTaskId == -1L) stopSelf()
+            return START_NOT_STICKY
+        }
+        val key = Workspace.token(scopedContext)
         val id = intent.getLongExtra(
             "task_id", -1L
         )
 
         if (intent.action == "STG_STOP_PLAYBACK") {
 
-            if (activeTaskId == id || activeTaskId == -1L) {
+            if ((activeTaskId == id && activeWorkspace == key) || activeTaskId == -1L) {
                 stopSelf()
             }
 
@@ -83,6 +91,7 @@ class AlarmPlaybackService : Service() {
         }
 
         activeTaskId = id
+        activeWorkspace = key
 
         val title = intent.getStringExtra(
             "title"
@@ -115,10 +124,11 @@ class AlarmPlaybackService : Service() {
             action = "STG_STOP_PLAYBACK"
 
             data = Uri.parse(
-                "stg://stop-playback/$id"
+                "stg://stop-playback/$id${Workspace.suffix(scopedContext)}"
             )
 
             putExtra("task_id", id)
+            Workspace.tag(this, scopedContext)
         }
 
         val stopPending = PendingIntent.getService(
@@ -168,7 +178,7 @@ class AlarmPlaybackService : Service() {
         startForeground(8021, notification)
 
         val settings =
-            AlarmSoundPreferences(this).load()
+            AlarmSoundPreferences(scopedContext).load()
 
         player.stop()
 

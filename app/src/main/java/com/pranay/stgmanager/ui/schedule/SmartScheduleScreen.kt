@@ -28,7 +28,7 @@ import java.time.LocalDate
 @Composable
 fun SmartScheduleScreen(
     onManageTasks: () -> Unit,
-    vm: TaskViewModel = viewModel()
+    vm: TaskViewModel = com.pranay.stgmanager.ui.auth.workspaceTaskViewModel()
 ) {
 
     val tasks by vm.tasks.collectAsStateWithLifecycle()
@@ -38,7 +38,7 @@ fun SmartScheduleScreen(
 
     val timeChanges by vm.timeChanges.collectAsStateWithLifecycle()
     val focusSession by vm.focusSession.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    val context = com.pranay.stgmanager.ui.auth.workspaceContext()
 
     val prefs = remember(context) {
         SchedulePreferences(context)
@@ -53,6 +53,18 @@ fun SmartScheduleScreen(
     }
 
     val date = LocalDate.parse(dateText)
+    // STG_MONTHLY_CALENDAR_V1
+    var showMonthCalendar by remember { mutableStateOf(false) }
+    if (showMonthCalendar) {
+        MonthlyTaskCalendar(
+            selectedDate = date,
+            tasks = tasks,
+            completions = completions,
+            changes = timeChanges,
+            onSelect = { dateText = it.toString(); showMonthCalendar = false },
+            onDismiss = { showMonthCalendar = false }
+        )
+    }
 
     val scheduledTasks = tasks.filter {
         it.isScheduledOn(date)
@@ -116,6 +128,15 @@ fun SmartScheduleScreen(
             )
 
             Spacer(Modifier.height(6.dp))
+
+            OutlinedButton(
+                onClick = { showMonthCalendar = true },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Default.DateRange, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text("Monthly Calendar")
+            }
 
             Text(
                 "Take control of your time.",

@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.reminder
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -54,6 +56,7 @@ object ReminderNotifications {
         occurrence: String
     ): Boolean {
 
+        if (!Workspace.isActive(context)) return false
         createChannel(context)
 
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -77,13 +80,14 @@ object ReminderNotifications {
         ).apply {
 
             data = Uri.parse(
-                "stg://open-reminder/${task.id}"
+                "stg://open-reminder/${task.id}${Workspace.suffix(context)}"
             )
 
             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP
 
             putExtra("task_id", task.id)
+            Workspace.tag(this, context)
             putExtra("occurrence", occurrence)
         }
 
@@ -103,10 +107,11 @@ object ReminderNotifications {
             action = "com.pranay.stgmanager.DISMISS_ALARM"
 
             data = Uri.parse(
-                "stg://dismiss/${task.id}"
+                "stg://dismiss/${task.id}${Workspace.suffix(context)}"
             )
 
             putExtra("task_id", task.id)
+            Workspace.tag(this, context)
         }
 
         val dismissPending = PendingIntent.getBroadcast(
@@ -130,13 +135,14 @@ object ReminderNotifications {
         ).apply {
 
             data = Uri.parse(
-                "stg://fullscreen/${task.id}/$occurrence"
+                "stg://fullscreen/${task.id}/$occurrence${Workspace.suffix(context)}"
             )
 
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP
 
             putExtra("task_id", task.id)
+            Workspace.tag(this, context)
             putExtra("title", task.title)
             putExtra("priority", task.priority)
             putExtra("category", task.category)
@@ -195,11 +201,10 @@ object ReminderNotifications {
             )
             .build()
 
-        manager.notify(
-            "task_${task.id}",
-            100,
-            notification
-        )
+        synchronized(Workspace) {
+            if (!Workspace.isActive(context)) return false
+            manager.notify(Workspace.notificationTag(context, task.id), 100, notification)
+        }
 
         return true
     }
@@ -208,6 +213,6 @@ object ReminderNotifications {
 
         context.getSystemService(
             NotificationManager::class.java
-        ).cancel("task_$taskId", 100)
+        ).cancel(Workspace.notificationTag(context, taskId), 100)
     }
 }

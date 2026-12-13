@@ -18,7 +18,8 @@ import kotlinx.coroutines.launch
 @Composable
 fun BackupRestoreCard() {
     val context = LocalContext.current
-    val backup = remember(context) { LocalBackup(context) }
+    val dataContext = com.pranay.stgmanager.ui.auth.workspaceContext()
+    val backup = remember(dataContext) { LocalBackup(dataContext) }
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf("") }

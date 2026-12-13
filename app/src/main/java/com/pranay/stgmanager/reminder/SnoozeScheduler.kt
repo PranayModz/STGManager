@@ -1,4 +1,6 @@
-﻿package com.pranay.stgmanager.reminder
+package com.pranay.stgmanager.reminder
+
+import com.pranay.stgmanager.data.workspace.Workspace
 
 import android.app.AlarmManager
 import android.app.PendingIntent
@@ -39,10 +41,11 @@ object SnoozeScheduler {
             action = ACTION
 
             data = Uri.parse(
-                "stg://snooze/$taskId"
+                "stg://snooze/$taskId${Workspace.suffix(context)}"
             )
 
             putExtra("task_id", taskId)
+            Workspace.tag(this, context)
             putExtra("occurrence", occurrence)
             putExtra("snooze_due", due)
         }
@@ -83,6 +86,7 @@ object SnoozeScheduler {
         due: Long
     ) {
 
+        if (!Workspace.isActive(context)) return
         val alarm = requireNotNull(
             pending(
                 context,
@@ -104,7 +108,7 @@ object SnoozeScheduler {
         ).apply {
 
             data = Uri.parse(
-                "stg://snooze-clock/$taskId"
+                "stg://snooze-clock/$taskId${Workspace.suffix(context)}"
             )
         }
 
@@ -158,6 +162,7 @@ object SnoozeScheduler {
         minutes: Int
     ) {
 
+        check(Workspace.isActive(context)) { "Workspace is inactive." }
         require(minutes in listOf(5, 10, 15))
 
         java.time.LocalDateTime.parse(occurrence)

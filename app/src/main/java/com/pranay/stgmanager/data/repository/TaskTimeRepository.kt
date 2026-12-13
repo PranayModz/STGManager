@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.data.repository
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.content.Context
 import androidx.room.withTransaction
 import com.pranay.stgmanager.data.local.STGDatabase
@@ -89,6 +91,7 @@ class TaskTimeRepository(context: Context) {
                 app.startService(android.content.Intent(app, com.pranay.stgmanager.reminder.AlarmPlaybackService::class.java).apply {
                     action = "STG_STOP_PLAYBACK"
                     putExtra("task_id", id)
+                    Workspace.tag(this, app)
                 })
             }
             val task = requireNotNull(updated)

@@ -1,5 +1,9 @@
 package com.pranay.stgmanager.reminder
 
+import android.content.Context
+import com.pranay.stgmanager.data.workspace.Workspace
+import com.pranay.stgmanager.ui.auth.LocalWorkspace
+
 import android.os.Bundle
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -44,6 +48,7 @@ import java.util.Locale
 class AlarmActivity : ComponentActivity() {
 
     private var taskId = -1L
+    private lateinit var workspace: Context
 
     // STG_ALARM_FOCUS_V1
 
@@ -56,6 +61,7 @@ class AlarmActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
 
         super.onCreate(savedInstanceState)
+        workspace = Workspace.fromIntent(this, intent) ?: run { finish(); return }
 
         window.addFlags(
             WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
@@ -95,10 +101,10 @@ class AlarmActivity : ComponentActivity() {
             ?: "Personal"
 
         val sound =
-            AlarmSoundPreferences(this).load()
+            AlarmSoundPreferences(workspace).load()
 
         setContent {
-
+            CompositionLocalProvider(LocalWorkspace provides workspace) {
             MaterialTheme(
                 colorScheme = darkColorScheme(
                     primary = Color(0xFFA78BFA),
@@ -158,11 +164,18 @@ class AlarmActivity : ComponentActivity() {
                     }
                 )
             }
+            }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (::workspace.isInitialized && !Workspace.isActive(workspace)) finish()
     }
 
     private fun runAlarmAction(minutes: Int? = null) {
 
+        if (!Workspace.isActive(workspace)) { finish(); return }
         if (actionBusy || SleepAlarmScheduler.isSleepAlarm(taskId)) {
             return
         }
@@ -179,7 +192,7 @@ class AlarmActivity : ComponentActivity() {
                 )
 
                 val database =
-                    STGDatabase.getDatabase(applicationContext)
+                    STGDatabase.getDatabase(workspace)
 
                 val dao = database.taskDao()
 
@@ -214,7 +227,7 @@ class AlarmActivity : ComponentActivity() {
                 if (minutes != null) {
 
                     SnoozeScheduler.schedule(
-                        applicationContext,
+                        workspace,
                         taskId,
                         occurrence.toString(),
                         minutes
@@ -233,7 +246,7 @@ class AlarmActivity : ComponentActivity() {
                     FocusRepository(database).start(taskId)
 
                     SnoozeScheduler.cancel(
-                        applicationContext,
+                        workspace,
                         taskId
                     )
 
@@ -264,13 +277,14 @@ class AlarmActivity : ComponentActivity() {
 
             action = "STG_STOP_PLAYBACK"
             putExtra("task_id", taskId)
+            Workspace.tag(this, workspace)
         }
 
         runCatching {
             startService(stopIntent)
         }
 
-        ReminderNotifications.dismiss(this, taskId)
+        ReminderNotifications.dismiss(workspace, taskId)
 
         window.clearFlags(
             WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -656,4 +670,3 @@ private fun CompactAlarmScreen(
         }
     }
 }
-

@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.viewmodel
 
+import android.content.Context
+
 import android.app.Application
 import android.util.Log
 import androidx.lifecycle.AndroidViewModel
@@ -15,16 +17,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.time.LocalDate
 
-class TaskViewModel(application: Application) :
+class TaskViewModel @JvmOverloads constructor(application: Application, workspace: Context = application) :
     AndroidViewModel(application) {
 
     private val appContext =
-        application.applicationContext
+        workspace.applicationContext
 
     private val operationLock = Mutex()
 
     private val repository = TaskRepository(
-        STGDatabase.getDatabase(application).taskDao()
+        STGDatabase.getDatabase(appContext).taskDao()
     )
 
     val timeChanges = STGDatabase.getDatabase(appContext).taskDao()
@@ -48,7 +50,7 @@ class TaskViewModel(application: Application) :
 
     private val focusRepository =
         com.pranay.stgmanager.data.repository.FocusRepository(
-            STGDatabase.getDatabase(application)
+            STGDatabase.getDatabase(appContext)
         )
 
     val focusSession = focusRepository.session.stateIn(
@@ -227,4 +229,3 @@ class TaskViewModel(application: Application) :
         }
     }
 }
-

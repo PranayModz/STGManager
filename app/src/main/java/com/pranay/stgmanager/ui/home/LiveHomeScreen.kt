@@ -43,7 +43,7 @@ private val Green: Color
 @Composable
 fun LiveHomeScreen(
     onCreateTask: () -> Unit,
-    vm: TaskViewModel = viewModel()
+    vm: TaskViewModel = com.pranay.stgmanager.ui.auth.workspaceTaskViewModel()
 ) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val completions by vm.completions.collectAsStateWithLifecycle()

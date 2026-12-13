@@ -1,4 +1,6 @@
-﻿package com.pranay.stgmanager.reminder
+package com.pranay.stgmanager.reminder
+
+import com.pranay.stgmanager.data.workspace.Workspace
 
 import android.content.Context
 import com.pranay.stgmanager.data.model.TaskEntity
@@ -74,7 +76,7 @@ object SleepAlarmScheduler {
             WAKEUP_ID
         )
 
-        if (!settings.enabled) return
+        if (!settings.enabled || !Workspace.isActive(context)) return
 
         ReminderScheduler.schedule(
             context,

@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.reminder
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import com.pranay.stgmanager.data.local.STGDatabase
@@ -16,9 +18,8 @@ class ReminderRestoreReceiver : BroadcastReceiver() {
         intent: Intent
     ) {
 
+        val appContext = Workspace.activeContext(context) ?: return
         val pending = goAsync()
-
-        val appContext = context.applicationContext
 
         CoroutineScope(Dispatchers.IO).launch {
 
@@ -67,4 +68,3 @@ val repository =
         }
     }
 }
-

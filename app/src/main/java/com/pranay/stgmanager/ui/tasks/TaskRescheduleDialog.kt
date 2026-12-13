@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun TaskRescheduleDialog(taskId: Long, onDismiss: () -> Unit, onSaved: () -> Unit) {
-    val context = LocalContext.current
+    val context = com.pranay.stgmanager.ui.auth.workspaceContext()
     val repo = remember(context) { TaskTimeRepository(context) }
     val scope = rememberCoroutineScope()
     var task by remember(taskId) { mutableStateOf<TaskEntity?>(null) }

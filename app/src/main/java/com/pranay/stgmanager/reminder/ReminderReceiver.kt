@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.reminder
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.content.BroadcastReceiver
 import android.content.Context
 import com.pranay.stgmanager.data.local.STGDatabase
@@ -17,6 +19,7 @@ class ReminderReceiver : BroadcastReceiver() {
         intent: Intent
     ) {
 
+        val scopedContext = Workspace.fromIntent(context, intent) ?: return
         val id = intent.getLongExtra("task_id", -1L)
 
         if (id < 0L) return
@@ -26,7 +29,7 @@ class ReminderReceiver : BroadcastReceiver() {
             "com.pranay.stgmanager.DISMISS_ALARM"
         ) {
 
-            ReminderNotifications.dismiss(context, id)
+            ReminderNotifications.dismiss(scopedContext, id)
 
             val stopIntent = Intent(
                 context,
@@ -35,6 +38,7 @@ class ReminderReceiver : BroadcastReceiver() {
 
                 action = "STG_STOP_PLAYBACK"
                 putExtra("task_id", id)
+                Workspace.tag(this, scopedContext)
             }
 
             runCatching {
@@ -44,7 +48,7 @@ class ReminderReceiver : BroadcastReceiver() {
         }
 
         val pending = goAsync()
-        val appContext = context.applicationContext
+        val appContext = scopedContext
 
         CoroutineScope(Dispatchers.IO).launch {
 
@@ -134,6 +138,7 @@ class ReminderReceiver : BroadcastReceiver() {
                                         "title",
                                         sleepTask.title
                                     )
+                                    Workspace.tag(this, appContext)
                                 }
 
                                 runCatching {
@@ -217,6 +222,7 @@ val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
 
                                 putExtra("task_id", task.id)
                                 putExtra("title", task.title)
+                                Workspace.tag(this, appContext)
                             }
 
                             try {
@@ -255,4 +261,3 @@ val repository = TaskRepository(STGDatabase.getDatabase(appContext).taskDao())
         }
     }
 }
-

@@ -21,7 +21,7 @@ import java.io.File
 @Composable
 fun AlarmSoundSettingsCard() {
 
-    val context = LocalContext.current
+    val context = com.pranay.stgmanager.ui.auth.workspaceContext()
 
     val scope = rememberCoroutineScope()
 

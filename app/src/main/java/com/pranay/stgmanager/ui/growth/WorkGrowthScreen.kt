@@ -19,7 +19,7 @@ import java.time.LocalDate
 import kotlinx.coroutines.delay
 
 @Composable
-fun WorkGrowthScreen(vm: TaskViewModel = viewModel()) {
+fun WorkGrowthScreen(vm: TaskViewModel = com.pranay.stgmanager.ui.auth.workspaceTaskViewModel()) {
     val tasks by vm.tasks.collectAsStateWithLifecycle()
     val completions by vm.completions.collectAsStateWithLifecycle()
     var period by rememberSaveable { mutableStateOf("Weekly") }
@@ -62,6 +62,8 @@ fun WorkGrowthScreen(vm: TaskViewModel = viewModel()) {
     for (day in dates) { run = if (previous?.plusDays(1) == day) run+1 else 1; best = maxOf(best,run); previous = day }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Your Growth", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        // STG_ACHIEVEMENTS_V1
+        AchievementCard(completions, today)
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             listOf("Daily", "Weekly", "Monthly").forEach { item -> FilterChip(selected = period == item, onClick = { period = item; offset = 0 }, label = { Text(item) }) }
         }

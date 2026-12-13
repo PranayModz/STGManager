@@ -31,7 +31,7 @@ import java.time.LocalTime
 @Composable
 fun PersonalSettingsScreen() {
 
-    val context = LocalContext.current
+    val context = com.pranay.stgmanager.ui.auth.workspaceContext()
     val scope = rememberCoroutineScope()
 
     val prefs = remember(context) {
@@ -267,4 +267,3 @@ fun PersonalSettingsScreen() {
         }
     }
 }
-

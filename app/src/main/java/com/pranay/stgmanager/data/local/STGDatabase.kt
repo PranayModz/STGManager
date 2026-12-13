@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.data.local
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.content.Context
 import com.pranay.stgmanager.data.model.TaskTimeChange
 import androidx.room.migration.Migration
@@ -64,21 +66,20 @@ abstract class STGDatabase : RoomDatabase() {
             }
         }
 
-        @Volatile
-        private var INSTANCE: STGDatabase? = null
+        private val databases = mutableMapOf<String, STGDatabase>()
 
+        @Synchronized
         fun getDatabase(context: Context): STGDatabase {
-
-            return INSTANCE ?: synchronized(this) {
-
-                INSTANCE ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    STGDatabase::class.java,
-                    "stg_manager.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also {
-                    INSTANCE = it
-                }
+            val name = Workspace.databaseName(context)
+            return databases.getOrPut(name) {
+                Room.databaseBuilder(Workspace.base(context), STGDatabase::class.java, name)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3).build()
             }
+        }
+
+        fun getAccountDatabase(context: Context, userId: String): STGDatabase {
+            require(com.google.firebase.auth.FirebaseAuth.getInstance().currentUser?.uid == userId)
+            return getDatabase(Workspace.scoped(context, Workspace.accountToken(userId)))
         }
     }
 }

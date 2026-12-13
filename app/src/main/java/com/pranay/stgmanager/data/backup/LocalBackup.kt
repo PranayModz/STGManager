@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.data.backup
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -339,7 +341,7 @@ internal class LocalBackup(context: Context) {
             val newIds = data.tasks.map { it.id }
             val snoozeIds = app.getSharedPreferences("stg_pending_snoozes", Context.MODE_PRIVATE)
                 .all.keys.mapNotNull { it.toLongOrNull() }
-            attempt { app.stopService(Intent(app, AlarmPlaybackService::class.java)) }
+            attempt { if (Workspace.isActive(app)) app.stopService(Intent(app, AlarmPlaybackService::class.java)) }
             (oldIds + newIds + snoozeIds + listOf(SleepAlarmScheduler.BEDTIME_ID, SleepAlarmScheduler.WAKEUP_ID))
                 .distinct().forEach { id ->
                     attempt { ReminderScheduler.cancel(app, id) }

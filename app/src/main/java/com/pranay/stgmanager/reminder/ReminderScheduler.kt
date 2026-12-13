@@ -1,5 +1,7 @@
 package com.pranay.stgmanager.reminder
 
+import com.pranay.stgmanager.data.workspace.Workspace
+
 import android.app.AlarmManager
 import android.app.PendingIntent
 import android.content.Context
@@ -82,10 +84,11 @@ object ReminderScheduler {
             action = "com.pranay.stgmanager.TASK_ALARM"
 
             data = Uri.parse(
-                "stg://reminder/$taskId"
+                "stg://reminder/$taskId${Workspace.suffix(context)}"
             )
 
             putExtra("task_id", taskId)
+            Workspace.tag(this, context)
             putExtra("occurrence", occurrence)
         }
 
@@ -136,6 +139,7 @@ object ReminderScheduler {
         changes: List<TaskTimeChange> = emptyList()
     ): Boolean {
 
+        if (!Workspace.isActive(context)) return false
         cancelRegular(context, task.id)
 
         val next = nextOccurrence(task, now, changes)
@@ -165,7 +169,7 @@ object ReminderScheduler {
                 ).apply {
 
                     data = Uri.parse(
-                        "stg://clock/${task.id}"
+                        "stg://clock/${task.id}${Workspace.suffix(context)}"
                     )
                 }
 
@@ -206,4 +210,3 @@ object ReminderScheduler {
         return true
     }
 }
-
