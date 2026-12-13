@@ -10,8 +10,8 @@
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
   <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
-    <application android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/ic_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@style/Theme.STGManager">
-    <activity android:name=".MainActivity" android:exported="true" android:label="@string/app_name" android:theme="@style/Theme.STGManager" android:windowSoftInputMode="adjustResize">
+    <application android:allowBackup="true" android:dataExtractionRules="@xml/data_extraction_rules" android:fullBackupContent="@xml/backup_rules" android:icon="@mipmap/stg_launcher" android:label="@string/app_name" android:roundIcon="@mipmap/stg_launcher" android:supportsRtl="true" android:theme="@style/Theme.STGManager">
+    <activity android:name=".MainActivity" android:exported="true" android:label="@string/app_name" android:theme="@style/Theme.STGManager.Launch" android:windowSoftInputMode="adjustResize">
       <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
@@ -60,5 +60,9 @@
     android:taskAffinity="com.pranay.stgmanager.alarm"
     android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen" />
 
+    <receiver android:name=".widget.ProgressWidget" android:exported="false" android:label="STG Progress">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/><action android:name="android.intent.action.DATE_CHANGED"/><action android:name="android.intent.action.TIME_SET"/><action android:name="android.intent.action.TIMEZONE_CHANGED"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/stg_progress_widget_info"/>
+        </receiver>
     </application>
 </manifest>

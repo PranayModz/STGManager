@@ -81,6 +81,14 @@ fun AccountGate(offlineContent: @Composable () -> Unit) {
             val owner = remember { object : ViewModelStoreOwner { override val viewModelStore = ViewModelStore() } }
             DisposableEffect(owner) { onDispose { owner.viewModelStore.clear() } }
             var syncStatus by remember(target) { mutableStateOf("Connecting to cloud...") }
+            LaunchedEffect(target) {
+                while (true) {
+                    try { com.pranay.stgmanager.widget.ProgressWidget.refresh(workspace) }
+                    catch (e: CancellationException) { throw e }
+                    catch (_: Exception) { }
+                    kotlinx.coroutines.delay(5000L)
+                }
+            }
             val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
             val uid = user?.uid
             LaunchedEffect(target, uid, lifecycle) {

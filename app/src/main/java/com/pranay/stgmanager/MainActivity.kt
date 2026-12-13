@@ -46,6 +46,7 @@ private val Orange = Color(0xFFFB923C)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
+        setTheme(R.style.Theme_STGManager)
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 

@@ -1,0 +1,1 @@
+<resources><style name="Theme.STGManager.Launch" parent="Theme.STGManager"><item name="android:windowSplashScreenBackground">#211936</item><item name="android:windowSplashScreenAnimatedIcon">@drawable/stg_brand_mark</item><item name="android:windowBackground">#211936</item></style></resources>

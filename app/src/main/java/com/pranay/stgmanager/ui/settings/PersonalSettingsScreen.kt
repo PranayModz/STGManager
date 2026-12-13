@@ -96,6 +96,8 @@ fun PersonalSettingsScreen() {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
+        BrandAboutCard()
+
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),

@@ -1,0 +1,1 @@
+<resources><style name="Theme.STGManager.Launch" parent="Theme.STGManager"><item name="android:windowBackground">@drawable/stg_launch_background</item></style></resources>

@@ -65,6 +65,7 @@ object Workspace {
             if (old != key) {
                 synchronized(this@Workspace) {
                     check(prefs(raw).edit().putString("active", NONE).commit())
+                    com.pranay.stgmanager.widget.ProgressWidget.clear(raw)
                     raw.stopService(Intent(raw, AlarmPlaybackService::class.java))
                     raw.getSystemService(NotificationManager::class.java).cancelAll()
                 }

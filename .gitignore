@@ -64,3 +64,30 @@ STGManager_Backup*.zip
 *.db
 *.db-wal
 *.db-shm
+
+# Firebase configuration
+google-services.json
+*firebase-adminsdk*.json
+*service-account*.json
+
+# Signing keys
+*.jks
+*.keystore
+keystore.properties
+key.properties
+
+# Private data and backups
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.zip
+.env
+.env.*
+local.properties
+
+# Build files
+*.apk
+*.aab
+.gradle/
+**/build/
